@@ -47,6 +47,7 @@
   .btn.gold { color:#1d1705; background:linear-gradient(180deg,#f0dca4,var(--gold)); box-shadow:0 10px 30px -8px rgba(201,165,87,.7), inset 0 1px 0 rgba(255,255,255,.5); }
   .btn.gold:hover { transform:translateY(-2px); box-shadow:0 16px 36px -8px rgba(201,165,87,.85), inset 0 1px 0 rgba(255,255,255,.5); }
   .btn.gold small { font-weight:500; font-size:14px; opacity:.7; border-inline-start:1px solid rgba(0,0,0,.25); padding-inline-start:12px; }
+  .btn.ghost small { font-weight:500; font-size:14px; opacity:.7; border-inline-start:1px solid rgba(244,239,224,.3); padding-inline-start:12px; }
   .btn.ghost { color:#f4efe0; border:1px solid rgba(244,239,224,.35); }
   .btn.ghost:hover { background:rgba(244,239,224,.1); }
   .btn svg { width:20px; height:20px; flex:none; }
@@ -183,7 +184,7 @@
   [dir="rtl"] .nav a.mini.en { font-size:15px; }
   [dir="rtl"] .numbers b, [dir="rtl"] .step::before, [dir="rtl"] .shelf li::before { font-family:var(--display); }
   [dir="rtl"] .btn { font-size:24px; line-height:1.7; padding-block:10px; }
-  [dir="rtl"] .btn.gold small, [dir="rtl"] .nav a.mini.en { font-family:var(--body); direction:ltr; }
+  [dir="rtl"] .btn small, [dir="rtl"] .nav a.mini.en { font-family:var(--body); direction:ltr; unicode-bidi:isolate; }
   [dir="rtl"] .shelf li i { font-family:var(--body); font-size:14px; direction:ltr; }
   [dir="rtl"] .ticks li::before { top:.6em; }
   [dir="rtl"] summary::after { font-family:var(--display); }

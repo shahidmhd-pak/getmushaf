@@ -1,6 +1,6 @@
 {
   "id": "/app/",
-  "name": "Quran Fahm Mushaf — قرآن فہم مصحف",
+  "name": "Quran Fahm Mushaf",
   "short_name": "Mushaf",
   "description": "The complete Quran with word-by-word Urdu meanings and 14 Urdu translations and tafsirs. Works offline.",
   "start_url": "/app/",

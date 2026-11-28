@@ -1,7 +1,7 @@
 /* Get Mushaf service worker: keeps the Mushaf available offline once it has been opened or installed.
    When Mushaf.html is replaced with a new version, raise MUSHAF_VERSION so installed apps fetch it again. */
 const MUSHAF_VERSION = 'mushaf-2026-11-28';
-const SHELL = 'shell-v1';
+const SHELL = 'shell-v2';
 const MUSHAF_URL = '/Mushaf.html';
 const SHELL_FILES = ['/app/', '/', '/ur/', '/assets/site.css', '/assets/app/icon-192.png', '/manifest.webmanifest'];
 
