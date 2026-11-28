@@ -38,6 +38,9 @@
 
   if (isIOS) {
     show();
+    var x = ios.querySelector('.g-close');
+    if (x) x.addEventListener('click', function () { ios.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); });
+    btn.setAttribute('aria-controls', 'ios-help');
     btn.addEventListener('click', function () {
       ios.hidden = !ios.hidden;
       btn.setAttribute('aria-expanded', String(!ios.hidden));
