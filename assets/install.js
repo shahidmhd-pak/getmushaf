@@ -1,0 +1,67 @@
+/* "Install app" on the landing pages. Wording comes from the page itself, so one script serves English and Urdu. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/sw.js').catch(function () {});
+
+  var box = document.querySelector('[data-install]');
+  if (!box) return;
+  var btn = box.querySelector('.js-install');
+  var dl = box.querySelector('.js-download');
+  var note = document.querySelector('.appnote');
+  var ios = document.querySelector('.ios-help');
+  var status = document.querySelector('.appstatus');
+
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (standalone) return;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  var deferred = null;
+  function show() {
+    btn.hidden = false;
+    if (note) note.hidden = false;
+    dl.classList.remove('gold');
+    dl.classList.add('ghost');
+  }
+
+  function saveMushaf() {
+    if (!status) return;
+    status.hidden = false;
+    status.textContent = status.getAttribute('data-saving');
+    navigator.serviceWorker.ready.then(function (reg) {
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function (m) {
+        status.textContent = status.getAttribute(m.data && m.data.ok ? 'data-done' : 'data-later');
+      };
+      reg.active.postMessage({ type: 'save-mushaf' }, [ch.port2]);
+    });
+  }
+
+  if (isIOS) {
+    show();
+    btn.addEventListener('click', function () {
+      ios.hidden = !ios.hidden;
+      btn.setAttribute('aria-expanded', String(!ios.hidden));
+      if (!ios.hidden) ios.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    show();
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function (choice) {
+      deferred = null;
+      if (choice.outcome === 'accepted') btn.hidden = true;
+    });
+  });
+  window.addEventListener('appinstalled', function () {
+    btn.hidden = true;
+    if (note) note.hidden = true;
+    saveMushaf();
+  });
+})();

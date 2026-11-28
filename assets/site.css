@@ -188,3 +188,19 @@
   [dir="rtl"] .ticks li::before { top:.6em; }
   [dir="rtl"] summary::after { font-family:var(--display); }
   @media (max-width:560px) { .nav a.mini { padding:7px 12px; font-size:14px; } }
+
+  /* ---------- install as an app ---------- */
+  .btn[hidden], [hidden] { display:none !important; }
+  button.btn { font:inherit; font-weight:700; font-size:18px; border:0; cursor:pointer; }
+  .appnote, .appstatus { max-width:560px; margin:14px auto 0; font-size:14.5px; color:#cfd9d2; }
+  .appstatus { color:var(--gold-soft); font-weight:500; }
+  .ios-help { max-width:520px; margin:18px auto 0; text-align:start; background:rgba(244,239,224,.07); border:1px solid rgba(230,207,150,.35); border-radius:16px; padding:18px 22px; }
+  .ios-help h3 { margin:0 0 8px; font-size:17px; color:var(--gold-soft); }
+  .ios-help ol { margin:0; padding-inline-start:22px; color:#e6ebe7; font-size:15.5px; }
+  .ios-help li { margin:6px 0; }
+  .ios-help p { margin:10px 0 0; font-size:14px; color:#cfd9d2; }
+  .share-ico { width:18px; height:18px; vertical-align:-3px; color:#7cc4ff; }
+  [dir="rtl"] button.btn { font-size:24px; line-height:1.7; }
+  [dir="rtl"] .appnote, [dir="rtl"] .appstatus, [dir="rtl"] .ios-help p { font-size:18px; }
+  [dir="rtl"] .ios-help h3 { font-size:21px; }
+  [dir="rtl"] .ios-help ol { font-size:19px; }

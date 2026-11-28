@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قرآن فہم مصحف</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c3b36">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mushaf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin:0; height:100%; }
+  body { display:grid; place-items:center; text-align:center; color:#f4efe0; font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif;
+    background:radial-gradient(600px 400px at 50% 0%, rgba(201,165,87,.2), transparent 65%), linear-gradient(180deg,#0c3b36,#082a27); }
+  img { width:96px; height:auto; }
+  h1 { font-size:30px; font-weight:400; margin:14px 0 4px; line-height:2; }
+  p { margin:0; color:#cfd9d2; font-size:18px; line-height:2; }
+  .dots { display:inline-flex; gap:6px; margin-top:18px; }
+  .dots i { width:7px; height:7px; border-radius:50%; background:#e6cf96; opacity:.3; animation:b 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay:.2s } .dots i:nth-child(3) { animation-delay:.4s }
+  @keyframes b { 50% { opacity:1 } }
+  a { color:#e6cf96; }
+  #err { display:none; padding:0 24px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/assets/logo.png" alt="" width="96" height="105">
+  <h1>قرآن فہم مصحف</h1>
+  <p id="msg">مصحف کھل رہا ہے</p>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p id="err">پہلی بار کھولنے کے لیے انٹرنیٹ درکار ہے۔ انٹرنیٹ سے جڑ کر <a href="/app/">دوبارہ کوشش کریں</a>۔</p>
+</main>
+<script>
+  /* App launcher: make sure the offline helper is running, then open the Mushaf.
+     The first launch saves the Mushaf on this device; later launches open it without internet. */
+  (function () {
+    var go = function () { location.replace('/Mushaf.html'); };
+    if (!('serviceWorker' in navigator)) { go(); return; }
+    var done = false, finish = function () { if (!done) { done = true; go(); } };
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+    navigator.serviceWorker.ready.then(finish);
+    setTimeout(function () {
+      if (!navigator.onLine && !navigator.serviceWorker.controller) {
+        document.getElementById('msg').style.display = 'none';
+        document.getElementById('err').style.display = 'block';
+        return;
+      }
+      finish();
+    }, 4000);
+  })();
+</script>
+</body>
+</html>
