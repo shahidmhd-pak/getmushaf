@@ -1,7 +1,8 @@
 /* Get Mushaf service worker: keeps the Mushaf available offline once it has been opened or installed.
    When Mushaf.html is replaced with a new version, raise MUSHAF_VERSION so installed apps fetch it again. */
 const MUSHAF_VERSION = 'mushaf-2026-11-28';
-const SHELL = 'shell-v2';
+const SHELL = 'shell-v3';
+const offline = () => self.navigator && self.navigator.onLine === false;
 const MUSHAF_URL = '/Mushaf.html';
 const SHELL_FILES = ['/app/', '/', '/ur/', '/assets/site.css', '/assets/app/icon-192.png', '/manifest.webmanifest'];
 
@@ -67,12 +68,14 @@ self.addEventListener('fetch', (event) => {
   // Pages: network first so updates show, saved copy when offline.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
+      const saved = () => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match(url.pathname.startsWith('/ur') ? '/ur/' : '/app/'));
+      if (offline()) { const r = await saved(); if (r) return r; }
       try {
         const res = await fetch(req);
         if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(SHELL).then((c) => c.put(req, copy))); }
         return res;
       } catch (e) {
-        return (await caches.match(req, { ignoreSearch: true })) || (await caches.match(url.pathname.startsWith('/ur') ? '/ur/' : '/app/'));
+        return saved();
       }
     })());
     return;
@@ -82,6 +85,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(SHELL);
     const hit = await cache.match(req);
+    if (hit && offline()) return hit;
     const net = fetch(req).then((res) => { if (res.ok && res.status === 200) cache.put(req, res.clone()); return res; });
     if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
     return net;

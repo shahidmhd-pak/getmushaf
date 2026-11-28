@@ -42,6 +42,8 @@
   (function () {
     var go = function () { location.replace('/Mushaf.html'); };
     if (!('serviceWorker' in navigator)) { go(); return; }
+    // Already set up and the phone is offline: open straight away, without any network check.
+    if (navigator.serviceWorker.controller && navigator.onLine === false) { go(); return; }
     var done = false, finish = function () { if (!done) { done = true; go(); } };
     navigator.serviceWorker.register('/sw.js').catch(function () {});
     navigator.serviceWorker.ready.then(finish);
