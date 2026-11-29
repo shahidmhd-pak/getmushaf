@@ -1,16 +1,10 @@
-/* Get Mushaf service worker.
-   The app opens /app/mushaf.html (the fast edition built by tools/build-app.py). The Quran text appears after a
-   few MB; the Urdu font and the tafsirs follow in the background and are saved for offline use.
-   After replacing Mushaf.html, run tools/build-app.py: it updates the BUILD block below and installed apps update themselves. */
-/* BUILD:start (written by tools/build-app.py) */
-const BUILD = {"version": "f3b2f050", "core": ["/app/mushaf.html", "/app/fonts/jameel-39c54f16.woff2"], "extra": ["/app/tf/tfMJ-a3e88195.txt", "/app/tf/tfUS-0ccd2a03.txt", "/app/tf/tfJL-6f16591d.txt", "/app/tf/tfMZ-42f8238a.txt", "/app/tf/tfIK-2615a093.txt", "/app/tf/tfQU-19391885.txt"]};
-/* BUILD:end */
-
-const SHELL = 'shell-v5';
-const MUSHAF = 'mushaf-' + BUILD.version;
-const APP_URL = '/app/mushaf.html';
+/* Get Mushaf service worker: keeps the single-file Mushaf available offline once it has been opened or installed.
+   Updates are automatic: when online, it asks the server (a tiny request) whether Mushaf.html has changed, and if so
+   saves the new copy in the background for the next launch. Replacing Mushaf.html on the site is all an update needs. */
+const SHELL = 'shell-v6';
+const MUSHAF = 'mushaf-v2';
+const MUSHAF_URL = '/Mushaf.html';
 const SHELL_FILES = ['/app/', '/', '/ur/', '/assets/site.css', '/assets/app/icon-192.png', '/manifest.webmanifest'];
-const ALL = BUILD.core.concat(BUILD.extra);
 const offline = () => self.navigator && self.navigator.onLine === false;
 
 self.addEventListener('install', (event) => {
@@ -20,44 +14,48 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    const old = names.filter((n) => n.startsWith('mushaf-') && n !== MUSHAF);
-    // This device had an earlier edition saved: get the new reader before dropping the old one, so it never loses offline use.
-    if (old.length && !(await has(BUILD.core))) {
-      try { await save(BUILD.core); } catch (e) { return self.clients.claim(); }
-    }
-    await Promise.all(names.filter((n) => n !== SHELL && n !== MUSHAF).map((n) => caches.delete(n)));
+    await Promise.all(names.filter((n) => n.startsWith('shell-') && n !== SHELL).map((n) => caches.delete(n)));
+    // Earlier saved editions are dropped only once the current Mushaf is saved, so the app never loses offline use.
+    if (await saved()) await dropOldEditions();
     await self.clients.claim();
-    if (old.length) saveAllQuietly();
   })());
 });
 
-async function has(urls) {
-  const c = await caches.open(MUSHAF);
-  for (const u of urls) if (!(await c.match(u))) return false;
-  return true;
+async function saved() { return !!(await (await caches.open(MUSHAF)).match(MUSHAF_URL)); }
+async function dropOldEditions() {
+  const names = await caches.keys();
+  await Promise.all(names.filter((n) => n.startsWith('mushaf-') && n !== MUSHAF).map((n) => caches.delete(n)));
 }
-async function save(urls) {
-  const c = await caches.open(MUSHAF);
-  for (const u of urls) {                      // one at a time, so the reader is never competing for bandwidth
-    if (await c.match(u)) continue;
-    const res = await fetch(u, { cache: 'no-store' });
-    if (!res.ok) throw new Error(u + ' HTTP ' + res.status);
-    await c.put(u, res);
-  }
+async function store(res) {
+  await (await caches.open(MUSHAF)).put(MUSHAF_URL, res);
+  await dropOldEditions();
 }
-let saving = null;
-function saveAllQuietly() {
-  if (!saving) saving = save(ALL).catch(() => {}).finally(() => { saving = null; });
-  return saving;
+async function download() {
+  const res = await fetch(MUSHAF_URL, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  await store(res);
 }
 
-// Pages ask "save everything now" (after installing) and "is it saved?".
+// Has the Mushaf on the server changed since it was saved? (checked at most every 30 minutes)
+let lastCheck = 0, checking = null;
+function refreshIfChanged(cachedRes) {
+  if (offline() || checking || Date.now() - lastCheck < 30 * 60 * 1000) return checking || Promise.resolve();
+  lastCheck = Date.now();
+  checking = (async () => {
+    const head = await fetch(MUSHAF_URL, { method: 'HEAD', cache: 'no-store' });
+    if (!head.ok) return;
+    const tag = (r) => r.headers.get('etag') || r.headers.get('last-modified') || '';
+    if (tag(head) && tag(head) !== tag(cachedRes)) await download();
+  })().catch(() => {}).finally(() => { checking = null; });
+  return checking;
+}
+
 self.addEventListener('message', (event) => {
   const port = event.ports && event.ports[0];
   const reply = (m) => port && port.postMessage(m);
   if (!event.data) return;
-  if (event.data.type === 'save-mushaf') event.waitUntil(save(ALL).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e) })));
-  else if (event.data.type === 'has-mushaf') event.waitUntil(has(BUILD.core).then((h) => reply({ ok: h })));
+  if (event.data.type === 'save-mushaf') event.waitUntil(saved().then((h) => h || download()).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e) })));
+  else if (event.data.type === 'has-mushaf') event.waitUntil(saved().then((h) => reply({ ok: h })));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -65,24 +63,20 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // recitation audio, web fonts: straight to the network
-  if (url.pathname === '/Mushaf.html') return;        // the 49 MB download: always straight from the server
 
-  // The reader, its font and its tafsirs: saved copy first; saved the first time they are fetched.
-  if (url.pathname === APP_URL || ALL.includes(url.pathname)) {
+  // The Mushaf: saved copy first (opens instantly and offline); saved the first time it is opened.
+  if (url.pathname === MUSHAF_URL) {
     event.respondWith((async () => {
-      const key = url.pathname;
-      const hit = await caches.match(key);
-      if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok && res.status === 200) {
-        const copy = res.clone();
-        event.waitUntil((async () => {
-          await (await caches.open(MUSHAF)).put(key, copy);
-          // First launch: once the reader itself is in, fetch the font and tafsirs quietly for offline use.
-          if (key === APP_URL) await saveAllQuietly();
-        })().catch(() => {}));
+      const hit = await (await caches.open(MUSHAF)).match(MUSHAF_URL);
+      if (hit) { event.waitUntil(refreshIfChanged(hit)); return hit; }
+      try {
+        const res = await fetch(req);
+        if (res.ok && res.status === 200) { const copy = res.clone(); event.waitUntil(store(copy).catch(() => {})); }
+        return res;
+      } catch (e) {
+        // Offline and not saved yet in this format: fall back to an earlier saved edition if this device has one.
+        return (await caches.match('/app/mushaf.html')) || (await caches.match(MUSHAF_URL)) || Response.error();
       }
-      return res;
     })());
     return;
   }
@@ -90,14 +84,14 @@ self.addEventListener('fetch', (event) => {
   // Pages: network first so updates show, saved copy when offline.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      const saved = () => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match(url.pathname.startsWith('/ur') ? '/ur/' : '/app/'));
-      if (offline()) { const r = await saved(); if (r) return r; }
+      const fallback = () => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match(url.pathname.startsWith('/ur') ? '/ur/' : '/app/'));
+      if (offline()) { const r = await fallback(); if (r) return r; }
       try {
         const res = await fetch(req);
         if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(SHELL).then((c) => c.put(req, copy))); }
         return res;
       } catch (e) {
-        return saved();
+        return fallback();
       }
     })());
     return;
@@ -106,7 +100,7 @@ self.addEventListener('fetch', (event) => {
   // Small files (styles, images, icons): saved copy if present, refreshed in the background.
   event.respondWith((async () => {
     const cache = await caches.open(SHELL);
-    const hit = await cache.match(req);
+    const hit = (await cache.match(req)) || (await caches.match(req));
     if (hit && offline()) return hit;
     const net = fetch(req).then((res) => { if (res.ok && res.status === 200) cache.put(req, res.clone()); return res; });
     if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
