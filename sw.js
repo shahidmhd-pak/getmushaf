@@ -2,7 +2,7 @@
    Updates are automatic: when online, it asks the server (a tiny request) whether Mushaf.html has changed, and if so
    saves the new copy in the background for the next launch. Replacing Mushaf.html on the site is all an update needs. */
 const SHELL = 'shell-v7';
-const MUSHAF = 'mushaf-v3';
+const MUSHAF = 'mushaf-v4';
 const MUSHAF_URL = '/Mushaf.html';
 const SHELL_FILES = ['/app/', '/', '/ur/', '/assets/site.css', '/assets/app/icon-192.png', '/manifest.webmanifest'];
 const offline = () => self.navigator && self.navigator.onLine === false;

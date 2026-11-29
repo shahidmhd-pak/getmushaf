@@ -269,7 +269,7 @@
 </style>
 </head>
 <body>
-  <!-- opening-screen v6 -->
+  <!-- opening-screen v3 -->
   <style>
     /* Opening screen: covers the page while it assembles and fades out once the Urdu font and the Quran are ready, so
        the reader never sees text change font or jump. The Bismillah writes itself in over about 7 seconds (faster when
@@ -292,9 +292,6 @@
   </style>
   <div id="opening" aria-hidden="true"><img alt=""><div class="bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div><div class="bar"><i></i></div></div>
 
-  
-  
-  
   
   
   <!-- optimised-order v1 -->
@@ -330,11 +327,11 @@
     /* Opening screen timing: the Bismillah writes in over 7 s while the gold line fills with it.
        - Urdu font and Quran ready sooner: the writing speeds up to finish, then the page fades in.
        - At 7 s with the font ready: fade in (the page shows its own short loader until the Quran is drawn).
-       - Never shown without the Urdu font unless something is wrong: hard limit 30 s. */
+       - Hard limit 12 s on very slow connections. */
     (function(){
       var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
       if(m)o.querySelector("img").src=m.src;
-      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=30000,WRITE=6800,done=false,fontOK=false,asked=false;
+      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=12000,WRITE=6800,done=false,fontOK=false,asked=false;
       var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,anim=null;
       if(!still){if(bism.animate){anim=bism.animate([{clipPath:"inset(0 0 0 100%)"},{clipPath:"inset(0 0 0 0)"}],{duration:WRITE,delay:200,easing:"cubic-bezier(.4,.1,.3,1)",fill:"forwards"})}else bism.className+=" css-write"}
       function line(v){fill.style.transform="scaleX("+Math.max(.12,Math.min(1,v)).toFixed(3)+")"}
@@ -349,38 +346,18 @@
       function finish(){
         if(done)return;done=true;line(1);var wait=450;
         if(anim&&anim.playState!=="finished"){var left=WRITE+200-(anim.currentTime||0);if(left>700){anim.playbackRate=left/700;wait=Math.max(wait,750)}else wait=Math.max(wait,left+50)}
-        setTimeout(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)},wait);
+        setTimeout(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)})},wait);
       }
       (function tick(){
         if(done)return;
         var t=Date.now()-t0,page=!!document.querySelector("#verses .verse"),font=fontReady();
-        line(.12+.72*Math.min(1,t/CAP)+(t>CAP?.08*Math.min(1,(t-CAP)/(HARD-CAP)):0)+(page?.04:0)+(font?.04:0));
+        line(.12+.8*Math.min(1,t/CAP)+(page?.04:0)+(font?.04:0));
         if((font&&page)||(font&&t>=CAP)||t>=HARD){finish();return}
         setTimeout(tick,100);
       })();
     })();
   </script>
-<script>
-    /* Bismillah recitation on opening: the reader's chosen qari reciting Al-Fatihah 1:1, streamed from the same audio
-       servers the Mushaf uses. Plays only when online and when the browser allows sound without a tap (installed
-       apps and often-used sites usually do; iPhone does not). It finishes even if the page appears first, and stops
-       as soon as the reader plays any ayah. */
-    (function(){
-      if(navigator.onLine===false||!window.Audio)return;
-      var MAP={"minshawi-mujawwad":"https://mirrors.quranicaudio.com/everyayah/Minshawy_Mujawwad_192kbps/001001.mp3","abdulbasit-mujawwad":"https://mirrors.quranicaudio.com/everyayah/Abdul_Basit_Mujawwad_128kbps/001001.mp3","husary-mujawwad":"https://mirrors.quranicaudio.com/everyayah/Husary_128kbps_Mujawwad/001001.mp3","abdulbasit-murattal":"https://mirrors.quranicaudio.com/everyayah/Abdul_Basit_Murattal_192kbps/001001.mp3","alafasy":"https://mirrors.quranicaudio.com/everyayah/Alafasy_128kbps/001001.mp3","maher":"https://everyayah.com/data/MaherAlMuaiqly128kbps/001001.mp3","tunaiji":"https://everyayah.com/data/khalefa_al_tunaiji_64kbps/001001.mp3","minshawi-murattal":"https://mirrors.quranicaudio.com/everyayah/Minshawy_Murattal_128kbps/001001.mp3","husary":"https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/001001.mp3","basfar":"https://mirrors.quranicaudio.com/everyayah/Abdullah_Basfar_192kbps/001001.mp3","sudais":"https://mirrors.quranicaudio.com/everyayah/Abdurrahmaan_As-Sudais_192kbps/001001.mp3","dosari":"https://mirrors.quranicaudio.com/everyayah/Yasser_Ad-Dussary_128kbps/001001.mp3","qatami":"https://everyayah.com/data/Nasser_Alqatami_128kbps/001001.mp3","ajmy":"https://everyayah.com/data/Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net/001001.mp3","qahtani":"https://everyayah.com/data/Khaalid_Abdullaah_al-Qahtaanee_192kbps/001001.mp3","rifai":"https://mirrors.quranicaudio.com/everyayah/Hani_Rifai_192kbps/001001.mp3","budair":"https://everyayah.com/data/Salah_Al_Budair_128kbps/001001.mp3","bukhatir":"https://everyayah.com/data/Salaah_AbdulRahman_Bukhatir_128kbps/001001.mp3","muhsin":"https://everyayah.com/data/Muhsin_Al_Qasim_192kbps/001001.mp3","shuraim":"https://mirrors.quranicaudio.com/everyayah/Saood_ash-Shuraym_128kbps/001001.mp3","shatri":"https://mirrors.quranicaudio.com/everyayah/Abu_Bakr_Ash-Shaatree_128kbps/001001.mp3","ayyub":"https://mirrors.quranicaudio.com/everyayah/Muhammad_Ayyoub_128kbps/001001.mp3","hudhaifi":"https://mirrors.quranicaudio.com/everyayah/Hudhaify_128kbps/001001.mp3","jibreel":"https://mirrors.quranicaudio.com/everyayah/Muhammad_Jibreel_128kbps/001001.mp3","juhani":"https://everyayah.com/data/Abdullaah_3awwaad_Al-Juhaynee_128kbps/001001.mp3","matroud":"https://everyayah.com/data/Abdullah_Matroud_128kbps/001001.mp3","tablawi":"https://mirrors.quranicaudio.com/everyayah/Mohammad_al_Tablaway_128kbps/001001.mp3","salamah":"https://mirrors.quranicaudio.com/everyayah/Yaser_Salamah_128kbps/001001.mp3","alili":"https://everyayah.com/data/aziz_alili_128kbps/001001.mp3","alaqimi":"https://everyayah.com/data/Akram_AlAlaqimy_128kbps/001001.mp3","neana":"https://everyayah.com/data/Ahmed_Neana_128kbps/001001.mp3","sahl":"https://everyayah.com/data/Sahl_Yassin_128kbps/001001.mp3","suesy":"https://everyayah.com/data/Ali_Hajjaj_AlSuesy_128kbps/001001.mp3","husary-muallim":"https://mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/001001.mp3","minshawi-teacher":"https://everyayah.com/data/Minshawy_Teacher_128kbps/001001.mp3","sowaid":"https://mirrors.quranicaudio.com/everyayah/Ayman_Sowaid_64kbps/001001.mp3","fares":"https://everyayah.com/data/Fares_Abbad_64kbps/001001.mp3","jaber":"https://everyayah.com/data/Ali_Jaber_64kbps/001001.mp3","ghamdi":"https://mirrors.quranicaudio.com/everyayah/Ghamadi_40kbps/001001.mp3"},DEF="minshawi-mujawwad",id=null;
-      try{id=(localStorage.getItem("quran-mushaf-reciter")||"").replace(/"/g,"")}catch(e){}
-      var src=MAP[id]||MAP[DEF];if(!src)return;
-      var a=new Audio(src);a.preload="auto";a.volume=.9;window.__bismillahAudio=a;
-      /* the Mushaf plays ayahs through script-made audio, so watch play() itself rather than page events */
-      var play=HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play=function(){if(this!==a&&!a.paused)a.pause();return play.apply(this,arguments)};
-      var p=play.call(a);if(p&&p.catch)p.catch(function(){});
-    })();
-  </script>
 
-    
-    
-    
     
     
 

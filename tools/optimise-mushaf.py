@@ -19,41 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Mushaf.html')
 with open(path, encoding='utf-8', newline='') as f:
     s = f.read()
-SPLASH = '<!-- opening-screen v6 -->'
-
-BISMILLAH_AUDIO_JS = '''<script>
-    /* Bismillah recitation on opening: the reader's chosen qari reciting Al-Fatihah 1:1, streamed from the same audio
-       servers the Mushaf uses. Plays only when online and when the browser allows sound without a tap (installed
-       apps and often-used sites usually do; iPhone does not). It finishes even if the page appears first, and stops
-       as soon as the reader plays any ayah. */
-    (function(){
-      if(navigator.onLine===false||!window.Audio)return;
-      var MAP=%s,DEF=%s,id=null;
-      try{id=(localStorage.getItem("quran-mushaf-reciter")||"").replace(/"/g,"")}catch(e){}
-      var src=MAP[id]||MAP[DEF];if(!src)return;
-      var a=new Audio(src);a.preload="auto";a.volume=.9;window.__bismillahAudio=a;
-      /* the Mushaf plays ayahs through script-made audio, so watch play() itself rather than page events */
-      var play=HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play=function(){if(this!==a&&!a.paused)a.pause();return play.apply(this,arguments)};
-      var p=play.call(a);if(p&&p.catch)p.catch(function(){});
-    })();
-  </script>
-'''
-def bismillah_audio(s):
-    """Build the reciter -> Bismillah URL map from the Mushaf's own reciter list (so it follows future changes)."""
-    import json
-    hosts = dict(re.findall(r'(\w+):"(https://[^"]+/)"', re.search(r'const AUDIO_HOSTS=\{([^}]*)\}', s).group(1)))
-    grp = s[s.index('const RECITER_GROUPS'):]
-    grp = grp[:grp.index('];') + 2]
-    urls = {}
-    for rid, host, folder, fallback in re.findall(r'\["([\w-]+)","[^"]*","[^"]*","(\w+)","([^"]+)",\d+(?:,"([^"]*)")?\]', grp):
-        if host == 'mq':                      # whole-surah files: use the Mushaf's own per-ayah fallback instead
-            if not fallback or ':' not in fallback: continue
-            host, folder = fallback.split(':', 1)
-        if host in hosts and host != 'mq':
-            urls[rid] = hosts[host] + folder + '/001001.mp3'
-    default = re.search(r'const DEFAULT_RECITER="([^"]+)"', s)
-    return BISMILLAH_AUDIO_JS % (json.dumps(urls, separators=(',', ':')), json.dumps(default.group(1) if default else 'alafasy'))
+SPLASH = '<!-- opening-screen v3 -->'
 OPENING = SPLASH + '''
   <style>
     /* Opening screen: covers the page while it assembles and fades out once the Urdu font and the Quran are ready, so
@@ -81,11 +47,11 @@ OPENING_JS = '''<script>
     /* Opening screen timing: the Bismillah writes in over 7 s while the gold line fills with it.
        - Urdu font and Quran ready sooner: the writing speeds up to finish, then the page fades in.
        - At 7 s with the font ready: fade in (the page shows its own short loader until the Quran is drawn).
-       - Never shown without the Urdu font unless something is wrong: hard limit 30 s. */
+       - Hard limit 12 s on very slow connections. */
     (function(){
       var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
       if(m)o.querySelector("img").src=m.src;
-      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=30000,WRITE=6800,done=false,fontOK=false,asked=false;
+      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=12000,WRITE=6800,done=false,fontOK=false,asked=false;
       var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,anim=null;
       if(!still){if(bism.animate){anim=bism.animate([{clipPath:"inset(0 0 0 100%)"},{clipPath:"inset(0 0 0 0)"}],{duration:WRITE,delay:200,easing:"cubic-bezier(.4,.1,.3,1)",fill:"forwards"})}else bism.className+=" css-write"}
       function line(v){fill.style.transform="scaleX("+Math.max(.12,Math.min(1,v)).toFixed(3)+")"}
@@ -100,12 +66,12 @@ OPENING_JS = '''<script>
       function finish(){
         if(done)return;done=true;line(1);var wait=450;
         if(anim&&anim.playState!=="finished"){var left=WRITE+200-(anim.currentTime||0);if(left>700){anim.playbackRate=left/700;wait=Math.max(wait,750)}else wait=Math.max(wait,left+50)}
-        setTimeout(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)},wait);
+        setTimeout(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)})},wait);
       }
       (function tick(){
         if(done)return;
         var t=Date.now()-t0,page=!!document.querySelector("#verses .verse"),font=fontReady();
-        line(.12+.72*Math.min(1,t/CAP)+(t>CAP?.08*Math.min(1,(t-CAP)/(HARD-CAP)):0)+(page?.04:0)+(font?.04:0));
+        line(.12+.8*Math.min(1,t/CAP)+(page?.04:0)+(font?.04:0));
         if((font&&page)||(font&&t>=CAP)||t>=HARD){finish();return}
         setTimeout(tick,100);
       })();
@@ -120,8 +86,7 @@ def add_opening(s):
     i = s.index('<body>') + len('<body>')
     s = s[:i] + '\n  ' + OPENING + s[i:]
     j = s.index('</header>') + len('</header>')
-    s = re.sub(r'<script>\n    /\* Bismillah recitation on opening.*?</script>\n', '', s, count=1, flags=re.S)
-    return s[:j] + '\n    ' + OPENING_JS + bismillah_audio(s) + s[j:]
+    return s[:j] + '\n    ' + OPENING_JS + s[j:]
 
 def font_first(s):
     """Put the Urdu font block just before the Quran code, so the font is ready by the time the Quran is drawn."""
