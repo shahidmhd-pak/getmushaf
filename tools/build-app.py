@@ -25,7 +25,18 @@ def write(rel, data):
 
 with open(SRC, encoding='utf-8', newline='') as f:
     s = f.read()
-assert '\r' not in s and '\x00' not in s, 'unexpected characters; extraction would not match the browser'
+
+# 0. The 49 MB download should never be listed in search results on its own (visitors belong on the landing page)
+NOINDEX = '<meta name="robots" content="noindex,follow">'
+if '<meta name="robots"' not in s[:5000]:
+    assert '<meta charset="utf-8">' in s[:2000], 'charset meta not found in Mushaf.html'
+    s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  ' + NOINDEX, 1)
+    with open(SRC, 'w', encoding='utf-8', newline='') as f:
+        f.write(s)
+    print('added the noindex tag to Mushaf.html')
+
+# Same line-ending clean-up a browser does while reading the page, so the extracted pieces match exactly
+s = s.replace('\r\n', '\n').replace('\r', '\n').replace('\x00', '�')
 
 # 1. Urdu font -> separate woff2 (cached by content hash because conversion takes a few minutes)
 m = re.search(r'@font-face\s*\{\s*font-family:"Jameel Noori Nastaleeq";\s*src:url\("data:font/ttf;base64,([A-Za-z0-9+/=]+)"\)[^}]*\}', s)
