@@ -40,7 +40,7 @@
   /* App launcher: make sure the offline helper is running, then open the Mushaf.
      The first launch saves the Mushaf on this device; later launches open it without internet. */
   (function () {
-    var go = function () { location.replace('/Mushaf.html'); };
+    var go = function () { location.replace('/app/mushaf.html'); };
     if (!('serviceWorker' in navigator)) { go(); return; }
     // Already set up and the phone is offline: open straight away, without any network check.
     if (navigator.serviceWorker.controller && navigator.onLine === false) { go(); return; }
