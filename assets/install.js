@@ -49,9 +49,17 @@
     return;
   }
 
+  // Already installed (Chrome on Android and computers): say so instead of showing nothing.
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (apps) {
+      if (apps && apps.length && !deferred && status) { status.hidden = false; status.textContent = status.getAttribute('data-installed'); }
+    }).catch(function () {});
+  }
+
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
+    if (status) status.hidden = true;
     show();
   });
   btn.addEventListener('click', function () {

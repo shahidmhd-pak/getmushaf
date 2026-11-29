@@ -11,14 +11,50 @@
   "theme_color": "#0c3b36",
   "lang": "ur",
   "dir": "auto",
-  "categories": ["education", "books", "lifestyle"],
+  "categories": [
+    "education",
+    "books",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/assets/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "screenshots": [
-    { "src": "/assets/phone.webp", "sizes": "500x1040", "type": "image/webp", "form_factor": "narrow", "label": "Word-by-word Urdu meanings on a phone" },
-    { "src": "/assets/app.webp", "sizes": "1200x1400", "type": "image/webp", "label": "Quran Fahm Mushaf on a computer" }
+    {
+      "src": "/assets/phone.webp",
+      "sizes": "500x1040",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Word-by-word Urdu meanings on a phone"
+    },
+    {
+      "src": "/assets/app.webp",
+      "sizes": "1200x1400",
+      "type": "image/webp",
+      "label": "Quran Fahm Mushaf on a computer"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://getmushaf.com/manifest.webmanifest"
+    }
   ]
 }
