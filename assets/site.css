@@ -224,3 +224,6 @@
   [dir="rtl"] button.btn { font-size:24px; line-height:1.7; }
   [dir="rtl"] .appnote, [dir="rtl"] .appstatus { font-size:18px; }
   [dir="rtl"] .g-steps b[dir="ltr"] { font-family:var(--body); font-size:.85em; }
+  .ff-steps { grid-template-columns:1fr; }
+  .ff-steps li { padding:12px 12px 12px 18px; }
+  .ff-steps p { margin:0; }

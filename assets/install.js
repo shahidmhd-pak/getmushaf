@@ -36,6 +36,27 @@
     });
   }
 
+  // Firefox never offers install to websites: on Android show its menu steps, on computers say how to get the app.
+  var isFirefox = /firefox|fxios/i.test(navigator.userAgent) && !isIOS;
+  if (isFirefox) {
+    var ff = document.getElementById('ff-help');
+    if (/android/i.test(navigator.userAgent) && ff) {
+      show();
+      btn.setAttribute('aria-controls', 'ff-help');
+      var fx = ff.querySelector('.g-close');
+      if (fx) fx.addEventListener('click', function () { ff.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); });
+      btn.addEventListener('click', function () {
+        ff.hidden = !ff.hidden;
+        btn.setAttribute('aria-expanded', String(!ff.hidden));
+        if (!ff.hidden) ff.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    } else {
+      var d = document.querySelector('.ff-desk');
+      if (d) d.hidden = false;
+    }
+    return;
+  }
+
   if (isIOS) {
     show();
     var x = ios.querySelector('.g-close');
