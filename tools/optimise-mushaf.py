@@ -19,39 +19,51 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Mushaf.html')
 with open(path, encoding='utf-8', newline='') as f:
     s = f.read()
-SPLASH = '<!-- opening-screen v1 -->'
+SPLASH = '<!-- opening-screen v2 -->'
 OPENING = SPLASH + '''
   <style>
-    /* Opening screen: covers the page while it assembles, then fades out once the Quran is drawn and both fonts
-       are ready, so the reader never sees text change font or jump. Same look as the app's launch screen. */
+    /* Opening screen: covers the page while it assembles, then fades out once the Quran is drawn and both fonts are
+       ready, so the reader never sees text change font or jump. The Bismillah writes itself in (Quran font, which is
+       already loaded from the head) and a gold line fills as the page loads. Logo and line sit exactly where the
+       app's launch screen has them, so opening the app looks like one continuous screen. */
     #opening{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;
       background:radial-gradient(600px 400px at 50% 0%,rgba(201,165,87,.2),transparent 65%),linear-gradient(180deg,#0c3b36,#082a27);
-      transition:opacity .45s ease,visibility 0s linear .45s}
+      transition:opacity .5s ease,visibility 0s linear .5s}
     #opening.gone{opacity:0;visibility:hidden}
     #opening img{width:96px;height:105px;object-fit:contain}
-    #opening .dots{display:flex;gap:6px;margin-top:22px}
-    #opening .dots i{width:7px;height:7px;border-radius:50%;background:#e6cf96;opacity:.3;animation:opening-dot 1.2s infinite}
-    #opening .dots i:nth-child(2){animation-delay:.2s}#opening .dots i:nth-child(3){animation-delay:.4s}
-    @keyframes opening-dot{50%{opacity:1}}
-    @media (prefers-reduced-motion:reduce){#opening{transition:none}#opening .dots i{animation:none;opacity:.7}}
+    #opening .bism{height:64px;margin-top:22px;display:flex;align-items:center;direction:rtl;white-space:nowrap;
+      font:400 clamp(24px,7vw,32px)/1.6 "KFGQPC Hafs Nastaleeq",serif;color:#f1e3b8;text-shadow:0 1px 12px rgba(201,165,87,.25);
+      clip-path:inset(0 0 0 100%);animation:opening-write 1.5s cubic-bezier(.35,.1,.25,1) .15s forwards}
+    @keyframes opening-write{to{clip-path:inset(0 0 0 0)}}
+    #opening .bar{width:150px;height:2px;margin-top:20px;border-radius:2px;background:rgba(230,207,150,.18);overflow:hidden}
+    #opening .bar i{display:block;height:100%;background:linear-gradient(270deg,#f0dca4,#c9a557);transform:scaleX(.04);transform-origin:right;transition:transform .6s ease}
+    @media (prefers-reduced-motion:reduce){#opening{transition:none}#opening .bism{animation:none;clip-path:none}#opening .bar i{transition:none}}
     @media print{#opening{display:none}}
   </style>
-  <div id="opening" aria-hidden="true"><img alt=""><div class="dots"><i></i><i></i><i></i></div></div>
+  <div id="opening" aria-hidden="true"><img alt=""><div class="bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div><div class="bar"><i></i></div></div>
 '''
 OPENING_JS = '''<script>
-    /* Opening screen: show the logo, then reveal the page in one fade when the Quran and both fonts are ready. */
+    /* Opening screen: the gold line follows real loading stages (page code, Quran drawn, Urdu font ready) and creeps
+       forward in between so it never looks stuck; the page is revealed in one fade once everything is ready. */
     (function(){
       var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
       if(m)o.querySelector("img").src=m.src;
-      var t0=Date.now(),done=false;
-      function reveal(){if(done)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},600)})})}
+      var fill=o.querySelector(".bar i"),t0=Date.now(),done=false,p=.12,cap=.45;
+      function draw(){fill.style.transform="scaleX("+p.toFixed(3)+")"}
+      draw();
+      var creep=setInterval(function(){p+=(cap-p)*.06;draw()},300);
+      function stage(v){if(v>cap){cap=v;p=Math.max(p,v-.12);draw()}}
+      function reveal(){if(done)return;done=true;clearInterval(creep);p=1;draw();
+        /* let the line finish and the Bismillah complete (at least 1.4 s on screen), then fade */
+        setTimeout(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)})},Math.max(450,1400-(Date.now()-t0)))}
       /* The Urdu font's @font-face exists only once its whole style block has been read, so look for the face itself. */
       function face(name){var r=null;if(document.fonts&&document.fonts.forEach)document.fonts.forEach(function(f){if(f.family.replace(/["']/g,"")===name)r=f});return r}
       (function wait(){
         var page=document.querySelector("#verses .verse")||document.readyState!=="loading";
         var ur=face("Jameel Noori Nastaleeq"),ar=face("KFGQPC Hafs Nastaleeq");
+        if(page)stage(.75);
         if(!document.fonts){if(page){reveal();return}}
-        else if(page&&ur){Promise.all([ur.load(),ar?ar.load():null]).then(reveal,reveal);return}
+        else if(page&&ur){stage(.9);Promise.all([ur.load(),ar?ar.load():null]).then(reveal,reveal);return}
         if(Date.now()-t0>25000){reveal();return}
         setTimeout(wait,80);
       })();
@@ -61,6 +73,9 @@ OPENING_JS = '''<script>
 '''
 def add_opening(s):
     if SPLASH in s: return s
+    # replace an earlier version of the opening screen, if present
+    s = re.sub(r'<!-- opening-screen v\d+ -->.*?<div id="opening".*?</div>\n', '', s, count=1, flags=re.S)
+    s = re.sub(r'<script>\n    /\* Opening screen: .*?</script>\n', '', s, count=1, flags=re.S)
     i = s.index('<body>') + len('<body>')
     s = s[:i] + '\n  ' + OPENING + s[i:]
     j = s.index('</header>') + len('</header>')
