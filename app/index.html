@@ -14,28 +14,24 @@
 <meta name="apple-mobile-web-app-title" content="Mushaf">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  html, body { margin:0; height:100%; }
-  body { display:grid; place-items:center; text-align:center; color:#f4efe0; font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif;
+  /* Identical to the Mushaf's own opening screen, so launching the app shows one continuous screen. */
+  html, body { margin:0; height:100%; background:#082a27; }
+  #opening { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     background:radial-gradient(600px 400px at 50% 0%, rgba(201,165,87,.2), transparent 65%), linear-gradient(180deg,#0c3b36,#082a27); }
-  img { width:96px; height:auto; }
-  h1 { font-size:30px; font-weight:400; margin:14px 0 4px; line-height:2; }
-  p { margin:0; color:#cfd9d2; font-size:18px; line-height:2; }
-  .dots { display:inline-flex; gap:6px; margin-top:18px; }
+  #opening img { width:96px; height:105px; object-fit:contain; }
+  .dots { display:flex; gap:6px; margin-top:22px; }
   .dots i { width:7px; height:7px; border-radius:50%; background:#e6cf96; opacity:.3; animation:b 1.2s infinite; }
   .dots i:nth-child(2) { animation-delay:.2s } .dots i:nth-child(3) { animation-delay:.4s }
   @keyframes b { 50% { opacity:1 } }
-  a { color:#e6cf96; }
-  #err { display:none; padding:0 24px; }
+  @media (prefers-reduced-motion:reduce) { .dots i { animation:none; opacity:.7; } }
+  #err { display:none; position:absolute; bottom:12%; left:0; right:0; padding:0 24px; text-align:center; color:#cfd9d2;
+    font:18px/2 "Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif; }
+  #err a { color:#e6cf96; }
 </style>
 </head>
 <body>
-<main>
-  <img src="/assets/logo.png" alt="" width="96" height="105">
-  <h1>قرآن فہم مصحف</h1>
-  <p id="msg">مصحف کھل رہا ہے</p>
-  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-  <p id="err">پہلی بار کھولنے کے لیے انٹرنیٹ درکار ہے۔ انٹرنیٹ سے جڑ کر <a href="/app/">دوبارہ کوشش کریں</a>۔</p>
-</main>
+<div id="opening"><img src="/assets/logo.png" alt="" width="96" height="105"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<p id="err">پہلی بار کھولنے کے لیے انٹرنیٹ درکار ہے۔ انٹرنیٹ سے جڑ کر <a href="/app/">دوبارہ کوشش کریں</a>۔</p>
 <script>
   /* App launcher: make sure the offline helper is running, then open the Mushaf.
      The first launch saves the Mushaf on this device; later launches open it without internet. */
@@ -49,7 +45,7 @@
     navigator.serviceWorker.ready.then(finish);
     setTimeout(function () {
       if (!navigator.onLine && !navigator.serviceWorker.controller) {
-        document.getElementById('msg').style.display = 'none';
+        document.querySelector('.dots').style.display = 'none';
         document.getElementById('err').style.display = 'block';
         return;
       }

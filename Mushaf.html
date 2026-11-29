@@ -269,6 +269,24 @@
 </style>
 </head>
 <body>
+  <!-- opening-screen v1 -->
+  <style>
+    /* Opening screen: covers the page while it assembles, then fades out once the Quran is drawn and both fonts
+       are ready, so the reader never sees text change font or jump. Same look as the app's launch screen. */
+    #opening{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(600px 400px at 50% 0%,rgba(201,165,87,.2),transparent 65%),linear-gradient(180deg,#0c3b36,#082a27);
+      transition:opacity .45s ease,visibility 0s linear .45s}
+    #opening.gone{opacity:0;visibility:hidden}
+    #opening img{width:96px;height:105px;object-fit:contain}
+    #opening .dots{display:flex;gap:6px;margin-top:22px}
+    #opening .dots i{width:7px;height:7px;border-radius:50%;background:#e6cf96;opacity:.3;animation:opening-dot 1.2s infinite}
+    #opening .dots i:nth-child(2){animation-delay:.2s}#opening .dots i:nth-child(3){animation-delay:.4s}
+    @keyframes opening-dot{50%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){#opening{transition:none}#opening .dots i{animation:none;opacity:.7}}
+    @media print{#opening{display:none}}
+  </style>
+  <div id="opening" aria-hidden="true"><img alt=""><div class="dots"><i></i><i></i><i></i></div></div>
+
   <!-- optimised-order v1 -->
   <script>
     /* Tafsir data sits at the end of the file: wait for it when a tafsir is opened before the file has fully loaded. */
@@ -297,6 +315,27 @@
         <div class="side-flourish" aria-hidden="true"><span></span></div>
       </div>
     </header>
+    <script>
+    /* Opening screen: show the logo, then reveal the page in one fade when the Quran and both fonts are ready. */
+    (function(){
+      var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
+      if(m)o.querySelector("img").src=m.src;
+      var t0=Date.now(),done=false;
+      function reveal(){if(done)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},600)})})}
+      /* The Urdu font's @font-face exists only once its whole style block has been read, so look for the face itself. */
+      function face(name){var r=null;if(document.fonts&&document.fonts.forEach)document.fonts.forEach(function(f){if(f.family.replace(/["']/g,"")===name)r=f});return r}
+      (function wait(){
+        var page=document.querySelector("#verses .verse")||document.readyState!=="loading";
+        var ur=face("Jameel Noori Nastaleeq"),ar=face("KFGQPC Hafs Nastaleeq");
+        if(!document.fonts){if(page){reveal();return}}
+        else if(page&&ur){Promise.all([ur.load(),ar?ar.load():null]).then(reveal,reveal);return}
+        if(Date.now()-t0>25000){reveal();return}
+        setTimeout(wait,80);
+      })();
+      setTimeout(reveal,30000);
+    })();
+  </script>
+
 
     <section class="controls" aria-label="Quran navigation">
       <div class="tabs" role="tablist">

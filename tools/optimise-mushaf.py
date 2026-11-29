@@ -19,8 +19,60 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Mushaf.html')
 with open(path, encoding='utf-8', newline='') as f:
     s = f.read()
+SPLASH = '<!-- opening-screen v1 -->'
+OPENING = SPLASH + '''
+  <style>
+    /* Opening screen: covers the page while it assembles, then fades out once the Quran is drawn and both fonts
+       are ready, so the reader never sees text change font or jump. Same look as the app's launch screen. */
+    #opening{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(600px 400px at 50% 0%,rgba(201,165,87,.2),transparent 65%),linear-gradient(180deg,#0c3b36,#082a27);
+      transition:opacity .45s ease,visibility 0s linear .45s}
+    #opening.gone{opacity:0;visibility:hidden}
+    #opening img{width:96px;height:105px;object-fit:contain}
+    #opening .dots{display:flex;gap:6px;margin-top:22px}
+    #opening .dots i{width:7px;height:7px;border-radius:50%;background:#e6cf96;opacity:.3;animation:opening-dot 1.2s infinite}
+    #opening .dots i:nth-child(2){animation-delay:.2s}#opening .dots i:nth-child(3){animation-delay:.4s}
+    @keyframes opening-dot{50%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){#opening{transition:none}#opening .dots i{animation:none;opacity:.7}}
+    @media print{#opening{display:none}}
+  </style>
+  <div id="opening" aria-hidden="true"><img alt=""><div class="dots"><i></i><i></i><i></i></div></div>
+'''
+OPENING_JS = '''<script>
+    /* Opening screen: show the logo, then reveal the page in one fade when the Quran and both fonts are ready. */
+    (function(){
+      var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
+      if(m)o.querySelector("img").src=m.src;
+      var t0=Date.now(),done=false;
+      function reveal(){if(done)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},600)})})}
+      /* The Urdu font's @font-face exists only once its whole style block has been read, so look for the face itself. */
+      function face(name){var r=null;if(document.fonts&&document.fonts.forEach)document.fonts.forEach(function(f){if(f.family.replace(/["']/g,"")===name)r=f});return r}
+      (function wait(){
+        var page=document.querySelector("#verses .verse")||document.readyState!=="loading";
+        var ur=face("Jameel Noori Nastaleeq"),ar=face("KFGQPC Hafs Nastaleeq");
+        if(!document.fonts){if(page){reveal();return}}
+        else if(page&&ur){Promise.all([ur.load(),ar?ar.load():null]).then(reveal,reveal);return}
+        if(Date.now()-t0>25000){reveal();return}
+        setTimeout(wait,80);
+      })();
+      setTimeout(reveal,30000);
+    })();
+  </script>
+'''
+def add_opening(s):
+    if SPLASH in s: return s
+    i = s.index('<body>') + len('<body>')
+    s = s[:i] + '\n  ' + OPENING + s[i:]
+    j = s.index('</header>') + len('</header>')
+    return s[:j] + '\n    ' + OPENING_JS + s[j:]
+
 if MARK in s:
-    print('already optimised:', path); sys.exit(0)
+    if SPLASH in s:
+        print('already optimised:', path); sys.exit(0)
+    s = add_opening(s)
+    with open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(s)
+    print('added the opening screen to', os.path.basename(path)); sys.exit(0)
 size0 = len(s.encode('utf-8'))
 
 # 1. Urdu font: out of the head, converted to WOFF2
@@ -65,6 +117,7 @@ s = s[:end].rstrip() + '\n  ' + font_block + '  ' + '\n  '.join(blocks) + '\n' +
 if '<meta name="robots"' not in s[:5000]:
     s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="robots" content="noindex,follow">', 1)
 
+s = add_opening(s)
 with open(path, 'w', encoding='utf-8', newline='') as f:
     f.write(s)
 print('optimised %s: %.1f MB -> %.1f MB' % (os.path.basename(path), size0 / 1e6, len(s.encode('utf-8')) / 1e6))
