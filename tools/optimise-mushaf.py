@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Mushaf.html')
 with open(path, encoding='utf-8', newline='') as f:
     s = f.read()
-SPLASH = '<!-- opening-screen v5 -->'
+SPLASH = '<!-- opening-screen v6 -->'
 
 BISMILLAH_AUDIO_JS = '''<script>
     /* Bismillah recitation on opening: the reader's chosen qari reciting Al-Fatihah 1:1, streamed from the same audio
@@ -81,11 +81,11 @@ OPENING_JS = '''<script>
     /* Opening screen timing: the Bismillah writes in over 7 s while the gold line fills with it.
        - Urdu font and Quran ready sooner: the writing speeds up to finish, then the page fades in.
        - At 7 s with the font ready: fade in (the page shows its own short loader until the Quran is drawn).
-       - Hard limit 12 s on very slow connections. */
+       - Never shown without the Urdu font unless something is wrong: hard limit 30 s. */
     (function(){
       var o=document.getElementById("opening"),m=document.querySelector(".mark-image");if(!o)return;
       if(m)o.querySelector("img").src=m.src;
-      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=12000,WRITE=6800,done=false,fontOK=false,asked=false;
+      var bism=o.querySelector(".bism"),fill=o.querySelector(".bar i"),t0=Date.now(),CAP=7000,HARD=30000,WRITE=6800,done=false,fontOK=false,asked=false;
       var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,anim=null;
       if(!still){if(bism.animate){anim=bism.animate([{clipPath:"inset(0 0 0 100%)"},{clipPath:"inset(0 0 0 0)"}],{duration:WRITE,delay:200,easing:"cubic-bezier(.4,.1,.3,1)",fill:"forwards"})}else bism.className+=" css-write"}
       function line(v){fill.style.transform="scaleX("+Math.max(.12,Math.min(1,v)).toFixed(3)+")"}
@@ -100,12 +100,12 @@ OPENING_JS = '''<script>
       function finish(){
         if(done)return;done=true;line(1);var wait=450;
         if(anim&&anim.playState!=="finished"){var left=WRITE+200-(anim.currentTime||0);if(left>700){anim.playbackRate=left/700;wait=Math.max(wait,750)}else wait=Math.max(wait,left+50)}
-        setTimeout(function(){requestAnimationFrame(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)})},wait);
+        setTimeout(function(){o.classList.add("gone");setTimeout(function(){o.remove()},700)},wait);
       }
       (function tick(){
         if(done)return;
         var t=Date.now()-t0,page=!!document.querySelector("#verses .verse"),font=fontReady();
-        line(.12+.8*Math.min(1,t/CAP)+(page?.04:0)+(font?.04:0));
+        line(.12+.72*Math.min(1,t/CAP)+(t>CAP?.08*Math.min(1,(t-CAP)/(HARD-CAP)):0)+(page?.04:0)+(font?.04:0));
         if((font&&page)||(font&&t>=CAP)||t>=HARD){finish();return}
         setTimeout(tick,100);
       })();

@@ -1,7 +1,7 @@
 /* Get Mushaf service worker: keeps the single-file Mushaf available offline once it has been opened or installed.
    Updates are automatic: when online, it asks the server (a tiny request) whether Mushaf.html has changed, and if so
    saves the new copy in the background for the next launch. Replacing Mushaf.html on the site is all an update needs. */
-const SHELL = 'shell-v6';
+const SHELL = 'shell-v7';
 const MUSHAF = 'mushaf-v3';
 const MUSHAF_URL = '/Mushaf.html';
 const SHELL_FILES = ['/app/', '/', '/ur/', '/assets/site.css', '/assets/app/icon-192.png', '/manifest.webmanifest'];
@@ -30,10 +30,21 @@ async function store(res) {
   await (await caches.open(MUSHAF)).put(MUSHAF_URL, res);
   await dropOldEditions();
 }
-async function download() {
-  const res = await fetch(MUSHAF_URL, { cache: 'no-store' });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  await store(res);
+/* Only one copy of the 42 MB Mushaf should ever be downloading. A background save (after installing, or an update)
+   gives way the moment the reader opens the Mushaf: that download is saved instead, so the two never compete. */
+let background = null;   // { abort, done }
+let opening = null;      // promise: the reader's own download being saved
+function download() {
+  if (opening) return opening;
+  if (background) return background.done;
+  const ctl = new AbortController();
+  const done = (async () => {
+    const res = await fetch(MUSHAF_URL, { cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    await store(res);
+  })().finally(() => { if (background && background.abort === ctl) background = null; });
+  background = { abort: ctl, done };
+  return done;
 }
 
 // Has the Mushaf on the server changed since it was saved? (checked at most every 30 minutes)
@@ -54,7 +65,10 @@ self.addEventListener('message', (event) => {
   const port = event.ports && event.ports[0];
   const reply = (m) => port && port.postMessage(m);
   if (!event.data) return;
-  if (event.data.type === 'save-mushaf') event.waitUntil(saved().then((h) => h || download()).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e) })));
+  if (event.data.type === 'save-mushaf') {
+    event.waitUntil(saved().then((h) => h || download()).catch(() => opening)   // gave way to the reader's download
+      .then(() => saved()).then((h) => reply({ ok: h }), (e) => reply({ ok: false, error: String(e) })));
+  }
   else if (event.data.type === 'has-mushaf') event.waitUntil(saved().then((h) => reply({ ok: h })));
 });
 
@@ -70,8 +84,13 @@ self.addEventListener('fetch', (event) => {
       const hit = await (await caches.open(MUSHAF)).match(MUSHAF_URL);
       if (hit) { event.waitUntil(refreshIfChanged(hit)); return hit; }
       try {
+        if (background) { background.abort.abort(); background = null; }   // the reader's download takes priority
         const res = await fetch(req);
-        if (res.ok && res.status === 200) { const copy = res.clone(); event.waitUntil(store(copy).catch(() => {})); }
+        if (res.ok && res.status === 200) {
+          const copy = res.clone();
+          opening = store(copy).catch(() => {}).finally(() => { opening = null; });
+          event.waitUntil(opening);
+        }
         return res;
       } catch (e) {
         // Offline and not saved yet in this format: fall back to an earlier saved edition if this device has one.
