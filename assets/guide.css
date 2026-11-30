@@ -1,0 +1,61 @@
+/* Guide pages in Urdu (/ur/quran-app/ ...) and English (/quran-app/ ...). Loaded after site.css.
+   Urdu uses "Mushaf Urdu" (Jameel Noori Nastaleeq, declared in site.css). It is not preloaded: the text shows straight
+   away in the device's own font and changes to Jameel Noori Nastaleeq once that has arrived. */
+
+/* Compact top section, so the main button shows without scrolling. */
+.guide .hero { padding-bottom:56px; }
+.guide .nav { padding:12px 0 4px; }
+.guide .hero-body { padding-top:0; }
+.guide .kicker { margin-bottom:8px; }
+.guide h1 { font-size:clamp(32px,4.6vw,52px); line-height:1.1; }
+.guide h2 { font-size:clamp(28px,3.6vw,40px); }
+.guide .lede { font-size:17px; margin-top:12px; }
+.guide .cta { margin-top:18px; }
+.guide .crumbs { position:relative; font-size:14px; margin-bottom:12px; color:#cfd9d2; }
+.guide .crumbs a { color:var(--gold-soft); }
+.guide section { padding-top:56px; }
+.guide .closing { margin-top:64px; padding:56px 0 48px; }
+.guide .prose { max-width:760px; margin-inline:auto; }
+.guide .prose p { color:var(--muted); }
+.guide .how { margin:0; padding-inline-start:24px; color:var(--muted); }
+.guide .how li { margin:6px 0; }
+.guide .feat a { color:var(--accent); text-underline-offset:4px; }
+
+.guide .compare { width:100%; border-collapse:collapse; background:var(--card); font-size:15.5px; }
+.guide .compare-box { overflow-x:auto; border:1px solid var(--line); border-radius:18px; margin-top:24px; }
+.guide .compare th, .guide .compare td { padding:10px 14px; text-align:start; border-top:1px solid var(--line); vertical-align:top; }
+.guide .compare thead th { border-top:0; color:var(--accent); }
+
+.guide .ayah { max-width:760px; margin:28px auto 0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+.guide .ayah-ref { color:var(--gold-deep); margin:0; }
+.guide .ar { font-family:"Scheherazade New","Traditional Arabic",serif; line-height:2; }
+.guide .ayah-ar { font-size:34px; text-align:center; margin:4px 0 14px; }
+.guide .words { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; list-style:none; padding:0; margin:0; }
+.guide .words li { border:1px solid var(--line); border-radius:12px; padding:4px 14px 8px; text-align:center; }
+.guide .words .ar { display:block; font-size:27px; color:var(--accent); }
+.guide .words .ur, .guide .ur-text, .guide bdi[lang="ur"] { font-family:"Mushaf Urdu","Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif; line-height:2; }
+.guide .words .ur { display:block; font-size:19px; }
+.guide .ur-text { display:block; font-size:23px; }
+.guide bdi[lang="ur"] { font-size:1.2em; line-height:1.6; }
+.guide .ayah-tr { margin:16px 0 0; padding-top:10px; border-top:1px solid var(--line); text-align:center; }
+.guide .ayah-tr small { display:block; color:var(--muted); font-size:14px; }
+
+/* Urdu pages: same typeface and text size as the Urdu homepage, with smaller headings. */
+html[dir="rtl"] .guide h1 { font-size:clamp(31px,4.6vw,50px); line-height:1.6; }
+html[dir="rtl"] .guide h2 { font-size:clamp(29px,3.8vw,42px); line-height:1.75; }
+html[dir="rtl"] .guide .lede { font-size:21px; line-height:1.85; margin-top:6px; }
+html[dir="rtl"] .guide .kicker { margin-bottom:2px; }
+html[dir="rtl"] .guide .crumbs, html[dir="rtl"] .guide .how, html[dir="rtl"] .guide .compare, html[dir="rtl"] .guide .ayah-ref { font-size:19px; }
+html[dir="rtl"] .guide .crumbs { margin-bottom:0; }
+html[dir="rtl"] .guide .feat a { text-underline-offset:8px; }
+html[dir="rtl"] .guide .ayah-tr small { font-size:17px; }
+html[dir="rtl"] .guide bdi { font-family:var(--body); font-size:.8em; }
+
+@media (max-width:560px) {
+  .guide .hero { padding-bottom:36px; }
+  .guide .cta { gap:10px; }
+  .guide .compare th, .guide .compare td { padding:8px 10px; }
+  .guide .compare { font-size:14px; }
+  html[dir="rtl"] .guide .compare { font-size:18px; }
+  .guide .ayah { padding:14px 12px; }
+}
