@@ -10,4 +10,4 @@ A complete Quran Mushaf in a single HTML file that works offline in any browser,
 - Ayah-by-ayah recitation (online) with repeat
 - Free, no ads, no sign-up
 
-**Download:** https://getmushaf.com/Mushaf.html (49 MB). Save the file and open it in Chrome, Edge, Safari or Firefox.
+**Download:** https://getmushaf.com/Mushaf.html (42 MB). Save the file and open it in Chrome, Edge, Safari or Firefox.
