@@ -1,5 +1,18 @@
 /* "Install app" on the landing pages. Wording comes from the page itself, so one script serves English and Urdu. */
 (function () {
+  // The installed app always shows the Mushaf, never a website page. On computers, Chrome and Edge move the page the
+  // app was installed from into the new app window, usually without reloading it, so watch for that change as well.
+  var appWindow = window.matchMedia('(display-mode: standalone)'), leaving = false;
+  function openMushaf() {
+    if (leaving) return;
+    leaving = true;
+    location.replace('/app/');
+  }
+  if (appWindow.matches || navigator.standalone === true) { openMushaf(); return; }
+  var onChange = function (e) { if (e.matches) openMushaf(); };
+  if (appWindow.addEventListener) appWindow.addEventListener('change', onChange);
+  else if (appWindow.addListener) appWindow.addListener(onChange);   // older Safari
+
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('/sw.js').catch(function () {});
 
@@ -11,8 +24,6 @@
   var ios = document.querySelector('.ios-help');
   var status = document.querySelector('.appstatus');
 
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  if (standalone) return;
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   var deferred = null;
@@ -94,6 +105,6 @@
   window.addEventListener('appinstalled', function () {
     btn.hidden = true;
     if (note) note.hidden = true;
-    saveMushaf();
+    if (!leaving) saveMushaf();   // when the app window is already opening the Mushaf, that saves it
   });
 })();
